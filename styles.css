@@ -4,3 +4,23 @@
 
 /* Motivation & Ziel-Etappen */
 .goal-progress-copy{display:flex;align-items:baseline;gap:6px;margin-top:8px}.goal-progress-copy strong{font:800 21px Manrope;color:var(--green)}.goal-progress-copy span{font-size:10px;color:var(--muted)}.tiny{font-size:10px}.game-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:17px;margin-top:14px}.game-top{display:flex;align-items:center;justify-content:space-between}.game-top h2{font:800 19px Manrope;margin:0}.game-badge{width:48px;height:48px;border-radius:16px;background:#f8edda;display:grid;place-items:center;font-size:25px}.xp-track{height:10px;border-radius:12px;background:#edf1ed;overflow:hidden;margin:15px 0 6px}.xp-fill{height:100%;width:0;background:linear-gradient(90deg,#d89a50,#edc878);border-radius:12px;transition:width .3s}.game-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}.game-stats div{background:#f6f8f5;border-radius:13px;padding:10px 7px;text-align:center}.game-stats strong{display:block;font:800 20px Manrope}.game-stats span{display:block;color:var(--muted);font-size:9px;line-height:1.3;margin-top:3px}.badges-wrap{border-top:1px solid var(--line);padding-top:13px}.badge-list{display:flex;gap:7px;flex-wrap:wrap}.badge{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:20px;padding:7px 9px;font-size:10px;color:var(--muted);background:#fafbfa}.badge.earned{background:#fff6e8;border-color:#f0d7a8;color:#805b20}.badge .badge-icon{font-size:14px}.
+
+/* Belohnungsshop und erweiterte Auswertungen */
+.report-periods,.reward-options{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.report-periods .active{border-color:var(--blue);background:#e8f0ff}
+.reward-progress{display:flex;align-items:center;gap:18px;margin:14px 0}
+.reward-ring{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;flex:none;position:relative}
+.reward-ring:before{content:"";position:absolute;inset:9px;border-radius:50%;background:white}
+.reward-ring strong{position:relative;font-size:1.2rem}
+.milestone-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid #edf0ed}
+.mini-ring{width:76px;height:76px}
+.mini-ring:before{inset:7px}
+.mini-ring strong{font-size:.95rem}
+.milestone-detail{min-width:0;flex:1}
+.milestone-detail .reward-options button{font-size:.78rem;padding:8px 10px}
+.shop-wallet{background:linear-gradient(135deg,#f3f7ff,#f7f5ff)}
+.success-note{color:#26764b;font-weight:600;font-size:.9rem}
+.report-periods button{flex:1;min-width:70px}
+.reward-options button{min-height:40px}
+button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:390px){.reward-progress{gap:12px}.reward-ring{width:96px;height:96px}}

@@ -55,9 +55,9 @@
           <div><div class="metric compact"><strong id="waterAmount">0</strong><span>ml</span></div><p class="subtle small">Ziel <span id="waterGoalLabel">2.500</span> ml</p></div>
         </div>
         <div class="quick-water">
-          <button data-water="150">+ kleines Glas</button>
-          <button data-water="250">+ großes Glas</button>
-          <button data-water="500">+ 0,5 l</button>
+          <button data-water="330">+ kleines Glas · 330 ml</button>
+          <button data-water="500">+ großes Glas · 0,5 l</button>
+          <button data-water="1500">+ 1,5 l</button>
         </div>
         <button class="text-button" data-tab="water">Trinkverlauf →</button>
       </article>
@@ -95,6 +95,7 @@
       <button class="tab" data-tab="weight"><span>⚖</span>Gewicht</button>
       <button class="tab" data-tab="water"><span>◉</span>Trinken</button>
       <button class="tab" data-tab="activity"><span>♧</span>Sport</button>
+      <button class="tab" data-tab="rewards"><span>🎁</span>Belohnungen</button>
       <button class="tab" data-tab="reports"><span>▥</span>Berichte</button>
     </nav>
 
@@ -128,9 +129,9 @@
         <div class="metric centered"><strong id="waterAmountLarge">0</strong><span>ml getrunken</span></div>
         <p class="subtle centered">Tagesziel: <span id="waterGoalLarge">2.500</span> ml</p>
         <div class="quick-water large-quick">
-          <button data-water="150">+ kleines Glas<br><b>150 ml</b></button>
-          <button data-water="250">+ großes Glas<br><b>250 ml</b></button>
-          <button data-water="500">+ 0,5-l-Flasche<br><b>500 ml</b></button>
+          <button data-water="330">+ kleines Glas<br><b>330 ml</b></button>
+          <button data-water="500">+ großes Glas<br><b>500 ml</b></button>
+          <button data-water="1500">+ 1,5-l-Flasche<br><b>1.500 ml</b></button>
         </div>
       </div>
       <div class="form-card"><h3>Tagesziel einstellen</h3><form id="waterGoalForm" class="input-row"><input id="waterGoalInput" type="number" min="250" max="10000" step="50"><button class="primary-button">Speichern</button></form></div>
@@ -163,14 +164,24 @@
       <div class="form-card"><h3>Heutige Aktivitäten</h3><div id="activityHistory" class="history-list"></div></div>
     </section>
 
+    <section class="view hidden" id="rewardsView">
+      <div class="view-header"><p class="eyebrow">DEINE MOTIVATION</p><h2>Belohnungsshop</h2><p class="subtle">Sammle Punkte, such dir deine Belohnungen aus und behalte dein Level.</p></div>
+      <div class="form-card shop-wallet"><p class="eyebrow">DEIN GUTHABEN</p><div class="metric"><strong id="rewardBalance">0</strong><span>Belohnungspunkte</span></div><p class="form-note">Belohnungspunkte sind getrennt von deinen Level-XP. Beim Einlösen sinkt dein Level niemals.</p></div>
+      <div class="form-card"><h3>30-Tage-Challenge</h3><div class="reward-progress"><div class="reward-ring" id="thirtyRing"><strong id="thirtyPercent">0%</strong></div><div><strong id="thirtyCount">0 von 30 aktiven Tagen</strong><p class="subtle small" id="thirtyText">Starte deine Serie heute.</p></div></div><div id="thirtyReward"></div></div>
+      <div class="form-card"><h3>Zwischenziele</h3><div id="milestoneRewards"></div></div>
+      <div class="form-card"><h3>Deine freigeschalteten Belohnungen</h3><div id="unlockedRewards" class="history-list"></div></div>
+      <div class="form-card"><h3>Eigene Belohnung erstellen</h3><form id="shopForm" class="stack-form"><label for="shopName">Belohnung</label><input id="shopName" placeholder="z. B. neues Sportshirt" required><label for="shopCost">Punkte</label><input id="shopCost" type="number" min="1" max="100000" value="300" required><button class="primary-button">Zum Shop hinzufügen</button></form></div>
+      <div class="form-card"><h3>Shop</h3><div id="shopItems" class="history-list"></div></div>
+    </section>
     <section class="view hidden" id="reportsView">
       <div class="view-header"><p class="eyebrow">DRANBLEIBEN</p><h2>Deine Berichte</h2><p class="subtle">Deine bisherigen Wochen im Überblick.</p></div>
-      <div class="form-card"><h3>Diese Woche</h3><div class="report-grid">
+      <div class="form-card"><h3>Deine Auswertung</h3>
+      <div class="report-periods"><button class="secondary-button active" data-period="week">Woche</button><button class="secondary-button" data-period="month">Monat</button><button class="secondary-button" data-period="all">Gesamt</button></div><div class="report-grid">
         <div class="stat-card"><span>Gewichtsveränderung</span><strong id="weekWeight">–</strong></div>
         <div class="stat-card"><span>Ø Trinkmenge</span><strong id="weekWater">–</strong></div>
         <div class="stat-card"><span>Sporteinheiten</span><strong id="weekActivities">0</strong></div>
         <div class="stat-card"><span>Schritte gesamt</span><strong id="weekSteps">–</strong></div>
-      </div><p class="form-note">Die Wochenwerte werden aus deinen lokal gespeicherten Einträgen berechnet. Für eine vollständige Trink- oder Schrittbilanz müssen die Werte regelmäßig erfasst werden.</p></div>
+      </div><p class="form-note"><span id="reportCaption">Wochenbericht seit Montag.</span> Alle Daten werden lokal ausgewertet.</p></div>
       <div class="form-card"><h3>Datensicherung</h3><p class="subtle small">Exportiere deine Einträge regelmäßig als Datei. Die Daten bleiben auf diesem iPhone; beim Löschen der Web-App oder des Browserprofils können sie verloren gehen.</p><div class="button-row"><button class="primary-button" id="exportButton" type="button">Daten exportieren</button><label class="secondary-button file-label">Backup importieren<input id="importInput" type="file" accept="application/json"></label></div></div>
     </section>
 
@@ -186,6 +197,8 @@
         </form>
         <div id="reminderList" class="history-list"></div>
       </div>
+      <div class="form-card"><h3>XP-Schwierigkeit</h3><p class="subtle small">Wie stark soll längere Inaktivität dein Level-XP-Konto beeinflussen?</p><label for="difficultySelect">Schwierigkeit</label><select id="difficultySelect"><option value="easy">Leicht</option><option value="medium">Mittel</option><option value="hard">Schwer</option></select><p class="form-note" id="difficultyDescription"></p></div>
+      <div class="form-card"><h3>Regeneration</h3><p class="subtle small">Trage einen bewussten Ruhetag ein. Er zählt als aktiver Tag für deine Serie und schützt vor Inaktivitätsabzügen.</p><button class="secondary-button" type="button" id="restDayButton">Heute als Ruhetag markieren</button><p class="form-note" id="restDayStatus"></p></div>
       <div class="form-card"><h3>Datenschutz</h3><p class="subtle small">Deine Einträge werden in der lokalen Browser-Datenbank dieses Geräts gespeichert. Es werden keine Daten an einen eigenen Server übertragen.</p><button class="danger-button" id="clearDataButton" type="button">Alle App-Daten löschen</button></div>
     </section>
   </main>
