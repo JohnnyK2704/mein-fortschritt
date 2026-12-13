@@ -42,7 +42,9 @@
         <div class="card-head"><span class="card-icon">⚖️</span><span class="card-label">GEWICHT</span></div>
         <div class="metric"><strong id="currentWeight">–</strong><span>kg</span></div>
         <p class="subtle small" id="weightProgressText">Noch kein Gewicht eingetragen</p>
+        <div class="goal-progress-copy"><strong id="weightProgressPercent">0%</strong><span id="weightProgressLabel">bis zum nächsten Ziel</span></div>
         <div class="progress-track"><div class="progress-fill weight-fill" id="weightProgress"></div></div>
+        <p class="subtle tiny" id="totalGoalProgress">Gesamtfortschritt: noch nicht verfügbar</p>
         <button class="text-button" data-tab="weight">Gewicht eintragen →</button>
       </article>
 
@@ -76,6 +78,13 @@
       </article>
     </section>
 
+    <section class="game-card" id="gameCard">
+      <div class="game-top"><div><p class="eyebrow">DEIN LEVEL</p><h2><span id="levelName">Level 1 · Starter</span></h2><p class="subtle small" id="xpSummary">0 Punkte gesammelt</p></div><div class="game-badge" aria-hidden="true">🏅</div></div>
+      <div class="xp-track"><div id="xpProgress" class="xp-fill"></div></div>
+      <p class="subtle tiny" id="xpNext">Noch 100 Punkte bis zum nächsten Level.</p>
+      <div class="game-stats"><div><strong id="streakValue">0</strong><span>Tage aktiv</span></div><div><strong id="weeklyQuestValue">0/3</strong><span>Sporttage diese Woche</span></div><div><strong id="waterQuestValue">0/5</strong><span>Trinkziele diese Woche</span></div></div>
+      <div class="badges-wrap"><p class="eyebrow">DEINE ABZEICHEN</p><div id="badgeList" class="badge-list"></div></div>
+    </section>
     <section class="quote-card">
       <span class="quote-star">✦</span>
       <div><p class="eyebrow">DEIN TAGESIMPULS</p><p id="dailyQuote">Du musst nicht perfekt sein. Bleib einfach dran.</p></div>

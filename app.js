@@ -19,6 +19,60 @@ function stepsToday(){return state.steps.find(x=>x.date===today())?.count||0;}
 function latestWeight(){return [...state.weights].sort((a,b)=>b.date.localeCompare(a.date))[0];}
 function pct(a,b){return b>0?Math.min(100,Math.max(0,a/b*100)):0;}
 function setRing(id,p){$(id).style.background=`conic-gradient(var(--blue) ${p*3.6}deg,#edf2f2 0deg)`;}
+function weightGoalProgress(){
+  const sorted=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date));
+  if(!sorted.length||!state.goalWeight)return null;
+  const start=sorted[0].kg, current=sorted.at(-1).kg, goal=Number(state.goalWeight);
+  const direction=goal<start?-1:1;
+  const valid=state.milestones.map(Number).filter(x=>Number.isFinite(x)&&((x-start)*direction>0)&&((goal-x)*direction>=0)).sort((a,b)=>direction*(a-b));
+  const targets=[...valid,goal];
+  const next=targets.find(x=>(x-current)*direction>0) ?? goal;
+  const previous=[start,...targets.filter(x=>(x-current)*direction<=0)].at(-1);
+  const segment=pct(Math.abs(previous-current),Math.abs(previous-next));
+  const total=pct(Math.abs(start-current),Math.abs(start-goal));
+  return {next,previous,segment,total,reached:Math.abs(current-goal)<0.001};
+}
+function getGameStats(){
+  const dates=new Set();
+  const weightDates=new Set(state.weights.map(x=>x.date));
+  const waterByDay=new Map();state.water.forEach(x=>waterByDay.set(x.date,(waterByDay.get(x.date)||0)+x.ml));
+  const activityDates=new Set(state.activities.map(x=>x.date));
+  const stepDates=new Set(state.steps.filter(x=>x.count>=10000).map(x=>x.date));
+  [...weightDates,...waterByDay.keys(),...activityDates,...stepDates].forEach(d=>dates.add(d));
+  let xp=0;
+  weightDates.forEach(()=>xp+=5);
+  waterByDay.forEach((ml)=>{if(ml>=state.waterGoal)xp+=10;});
+  activityDates.forEach(()=>xp+=15);
+  stepDates.forEach(()=>xp+=10);
+  const active=[...dates].sort();let streak=0;let cursor=new Date();cursor.setHours(0,0,0,0);
+  const hasToday=dates.has(today());if(!hasToday)cursor.setDate(cursor.getDate()-1);
+  while(dates.has(cursor.toISOString().slice(0,10))){streak++;cursor.setDate(cursor.getDate()-1);}
+  const ws=weekStart();
+  const sportDays=new Set([...activityDates].filter(d=>d>=ws));
+  const waterDays=new Set([...waterByDay.entries()].filter(([d,ml])=>d>=ws&&ml>=state.waterGoal).map(([d])=>d));
+  const level=Math.floor(xp/100)+1, inLevel=xp%100;
+  const badges=[
+    {icon:'🌱',name:'Erster Check-in',earned:active.length>=1},
+    {icon:'💧',name:'Hydration',earned:waterDays.size>=1||[...waterByDay.values()].some(v=>v>=state.waterGoal)},
+    {icon:'🏃',name:'In Bewegung',earned:state.activities.length>=1},
+    {icon:'🔥',name:'3 Tage aktiv',earned:streak>=3},
+    {icon:'⭐',name:'7 Tage aktiv',earned:streak>=7},
+    {icon:'🏅',name:'5 Sporttage',earned:activityDates.size>=5},
+    {icon:'🎯',name:'Zwischenziel',earned:!!weightGoalProgress()&&state.milestones.some(m=>active.length&&([...state.weights].some(w=>w.kg<=m))) }
+  ];
+  return {xp,level,inLevel,streak,sportDays:sportDays.size,waterDays:waterDays.size,badges};
+}
+function renderGame(){
+  const g=getGameStats();
+  const names=['Starter','Dranbleiber','Routiniert','Ausdauer-Profi','Zieljäger','Champion'];
+  const name=names[Math.min(g.level-1,names.length-1)]||'Legende';
+  $('levelName').textContent=`Level ${g.level} · ${name}`;
+  $('xpSummary').textContent=`${fmt(g.xp)} Punkte gesammelt`;
+  $('xpProgress').style.width=g.inLevel+'%';
+  $('xpNext').textContent=`${100-g.inLevel} Punkte bis zum nächsten Level · Punkte gibt es für Check-ins und gesunde Routinen.`;
+  $('streakValue').textContent=g.streak;$('weeklyQuestValue').textContent=`${Math.min(g.sportDays,3)}/3`;$('waterQuestValue').textContent=`${Math.min(g.waterDays,5)}/5`;
+  $('badgeList').innerHTML=g.badges.map(b=>`<span class="badge ${b.earned?'earned':''}"><span class="badge-icon">${b.icon}</span>${b.name}${b.earned?' ✓':''}</span>`).join('');
+}
 function render(){
   const wt=latestWeight(), amount=waterToday().reduce((s,x)=>s+x.ml,0), wp=pct(amount,state.waterGoal), acts=activitiesToday(), steps=stepsToday();
   $("todayLabel").textContent=new Date().toLocaleDateString("de-DE",{weekday:"long"}).toUpperCase();
@@ -26,8 +80,12 @@ function render(){
   $("currentWeight").textContent=wt?wt.kg.toFixed(1).replace(".",","):"–";
   const start=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date))[0];
   const loss=start&&wt?start.kg-wt.kg:null;
-  $("weightProgressText").textContent=wt?(state.goalWeight?`${Math.abs(wt.kg-state.goalWeight).toFixed(1).replace(".",",")} kg bis zum Ziel`:"Gewicht zuletzt am "+dateFmt(wt.date)):"Noch kein Gewicht eingetragen";
-  $("weightProgress").style.width=state.goalWeight&&start&&wt?`${pct(Math.abs(start.kg-wt.kg),Math.abs(start.kg-state.goalWeight))}%`:"0%";
+  const goalProgress=weightGoalProgress();
+  $("weightProgressText").textContent=wt?(state.goalWeight?`${Math.abs(wt.kg-state.goalWeight).toFixed(1).replace(".",",")} kg bis zum Endziel`:"Gewicht zuletzt am "+dateFmt(wt.date)):"Noch kein Gewicht eingetragen";
+  $("weightProgress").style.width=goalProgress?`${goalProgress.segment}%`:"0%";
+  $("weightProgressPercent").textContent=goalProgress?(goalProgress.reached?"100%":`${Math.round(goalProgress.segment)}%`):"0%";
+  $("weightProgressLabel").textContent=goalProgress?(goalProgress.reached?"Endziel erreicht!":`bis ${goalProgress.next.toFixed(1).replace(".",",")} kg`):"bis zum nächsten Ziel";
+  $("totalGoalProgress").textContent=goalProgress?`Gesamtfortschritt zum Endziel: ${Math.round(goalProgress.total)}%`:(state.goalWeight?"Trage dein Startgewicht ein, um den Fortschritt zu berechnen.":"Lege ein Zielgewicht fest, um deinen Fortschritt zu sehen.");
   $("waterAmount").textContent=fmt(amount);$("waterPercent").textContent=Math.round(wp)+"%";$("waterGoalLabel").textContent=fmt(state.waterGoal);setRing("waterRing",wp);
   $("activityCount").textContent=acts.length;$("activitySummary").textContent=acts.length?acts.map(x=>x.type).join(", "):"Deine heutige Sporteinheit ist noch offen.";
   $("stepsToday").textContent=steps?fmt(steps):"–";$("stepsProgress").style.width=pct(steps,10000)+"%";
@@ -38,7 +96,7 @@ function render(){
   $("goalWeightStat").textContent=state.goalWeight?Number(state.goalWeight).toFixed(1).replace(".",",")+" kg":"–";
   $("weightChangeStat").textContent=loss===null?"–":(loss>=0?"−":"+")+Math.abs(loss).toFixed(1).replace(".",",")+" kg";
   $("goalInput").value=state.goalWeight||"";$("milestonesInput").value=state.milestones.join(", ");$("waterGoalInput").value=state.waterGoal;
-  renderWeight();renderWater();renderActivities();renderReports();renderReminders();
+  renderWeight();renderWater();renderActivities();renderReports();renderReminders();renderGame();
 }
 function renderWeight(){
   const list=[...state.weights].sort((a,b)=>b.date.localeCompare(a.date));
