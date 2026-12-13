@@ -210,9 +210,19 @@ function renderWater(){
   const list=waterToday().slice().reverse();
   $("waterHistory").innerHTML=list.length?list.map(x=>`<div class="history-item"><span>${new Date(x.time).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</span><strong>${x.ml} ml</strong><button data-delete-water="${x.id}">Löschen</button></div>`).join(""):"<p class='subtle small'>Heute noch nichts eingetragen.</p>";
 }
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function renderActivities(){
-  const list=activitiesToday().slice().reverse();
-  $("activityHistory").innerHTML=list.length?list.map(x=>`<div class="history-item"><span>${x.type}${x.distance?` · ${x.distance} km`:""}${x.duration?` · ${x.duration} min`:""}</span><button data-delete-activity="${x.id}">Löschen</button></div>`).join(""):"<p class='subtle small'>Noch keine Sporteinheit eingetragen.</p>";
+  const list=[...state.activities].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,20);
+  $("activityHistory").innerHTML=list.length?list.map(x=>{
+    const details=[];
+    if(x.type==="Laufen"||x.type==="Radfahren"){if(x.distance)details.push(`${Number(x.distance).toLocaleString("de-DE")} km`);}
+    if(x.type==="Schwimmen"&&x.swimDistance)details.push(`${x.swimDistance} m gesamt (${x.poolLength} m × ${x.laps})`);
+    if(x.duration)details.push(`${x.duration} min`);
+    if(x.pulse)details.push(`Ø ${x.pulse} bpm`);
+    if(x.avgSpeed)details.push(`${Number(x.avgSpeed).toFixed(1).replace(".",",")} km/h`);
+    const meta=details.length?details.join(" · "):"Keine Messwerte hinterlegt";
+    return `<div class="diary-entry"><div class="diary-entry-top"><div><strong>${x.type}</strong><span>${dateFmt(x.date)}</span></div><button data-delete-activity="${x.id}">Löschen</button></div><p>${meta}</p>${x.notes?`<div class="diary-note">${escapeHtml(x.notes)}</div>`:""}</div>`;
+  }).join(""):"<p class='subtle small'>Noch keine Sporteinheit eingetragen. Deine gespeicherten Trainings erscheinen hier.</p>";
 }
 function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10);}
 function renderReminders(){
@@ -252,8 +262,37 @@ $("shopForm").addEventListener("submit",async e=>{e.preventDefault();const name=
 $("weightForm").addEventListener("submit",async e=>{e.preventDefault();const kg=Number($("weightInput").value.replace(",","."));if(!Number.isFinite(kg)||kg<20||kg>350){toast("Bitte ein gültiges Gewicht eingeben.");return;}state.weights.push({id:crypto.randomUUID(),date:today(),kg});$("weightInput").value="";await save();toast("Gewicht gespeichert.");});
 $("goalsForm").addEventListener("submit",async e=>{e.preventDefault();const g=Number($("goalInput").value);if(!g||g<20||g>350){toast("Bitte ein gültiges Zielgewicht eingeben.");return;}state.goalWeight=g;state.milestones=$("milestonesInput").value.split(",").map(x=>Number(x.trim().replace(",","."))).filter(x=>x>=20&&x<=350);await save();toast("Ziele gespeichert.");});
 $("waterGoalForm").addEventListener("submit",async e=>{e.preventDefault();const n=Number($("waterGoalInput").value);if(n<250||n>10000){toast("Bitte ein Ziel zwischen 250 und 10.000 ml wählen.");return;}state.waterGoal=n;await save();toast("Trinkziel gespeichert.");});
-$("activityType").addEventListener("change",()=>{const run=$("activityType").value==="Laufen";$("runFields").classList.toggle("hidden",!run);$("generalFields").classList.toggle("hidden",run);});
-$("activityForm").addEventListener("submit",async e=>{e.preventDefault();const type=$("activityType").value;const x={id:crypto.randomUUID(),date:today(),type,notes:$("activityNotes").value};if(type==="Laufen"){x.distance=Number($("runDistance").value)||null;x.duration=Number($("runDuration").value)||null;x.pulse=Number($("runPulse").value)||null;if(!x.distance||!x.duration){toast("Bitte Laufdistanz und Laufzeit eintragen.");return;}}else{x.duration=Number($("activityDuration").value)||null;}state.activities.push(x);e.target.reset();$("runFields").classList.add("hidden");$("generalFields").classList.remove("hidden");await save();toast("Sporteinheit gespeichert.");});
+function updateActivityFields(){
+  const type=$("activityType").value;
+  $("runFields").classList.toggle("hidden",type!=="Laufen");
+  $("swimFields").classList.toggle("hidden",type!=="Schwimmen");
+  $("cycleFields").classList.toggle("hidden",type!=="Radfahren");
+  $("generalFields").classList.toggle("hidden",["Laufen","Schwimmen","Radfahren"].includes(type));
+}
+function swimPoolMeters(){return $("swimPoolLength").value==="custom"?(Number($("swimCustomPool").value)||0):Number($("swimPoolLength").value);}
+function updateSwimPreview(){const length=swimPoolMeters(),laps=Number($("swimLaps").value)||0;$("swimDistancePreview").textContent=length&&laps?`Gesamtdistanz: ${(length*laps).toLocaleString("de-DE")} Meter`:"Gesamtdistanz wird aus Bahnlänge × Bahnen berechnet.";}
+function updateCyclePreview(){const km=Number($("cycleDistance").value)||0,min=Number($("cycleDuration").value)||0;$("cycleSpeedPreview").textContent=km&&min?`Durchschnittliches Tempo: ${(km/(min/60)).toFixed(1).replace(".",",")} km/h`:"Durchschnittliches Tempo wird automatisch berechnet.";}
+$("activityType").addEventListener("change",updateActivityFields);
+$("swimPoolLength").addEventListener("change",()=>{$("customPoolWrap").classList.toggle("hidden",$("swimPoolLength").value!=="custom");updateSwimPreview();});
+["swimCustomPool","swimLaps"].forEach(id=>$(id).addEventListener("input",updateSwimPreview));
+["cycleDistance","cycleDuration"].forEach(id=>$(id).addEventListener("input",updateCyclePreview));
+$("activityForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const type=$("activityType").value;
+  const x={id:crypto.randomUUID(),date:today(),type,notes:$("activityNotes").value.trim()};
+  if(type==="Laufen"){
+    x.distance=Number($("runDistance").value)||null;x.duration=Number($("runDuration").value)||null;x.pulse=Number($("runPulse").value)||null;
+    if(!x.distance||!x.duration){toast("Bitte Laufdistanz und Laufzeit eintragen.");return;}
+  }else if(type==="Schwimmen"){
+    x.poolLength=swimPoolMeters();x.laps=Number($("swimLaps").value)||null;x.swimDistance=x.poolLength*x.laps;x.duration=Number($("swimDuration").value)||null;
+    if(!x.poolLength||!x.laps){toast("Bitte Bahnlänge und Anzahl der Bahnen eintragen.");return;}
+  }else if(type==="Radfahren"){
+    x.distance=Number($("cycleDistance").value)||null;x.duration=Number($("cycleDuration").value)||null;
+    if(!x.distance||!x.duration){toast("Bitte Radstrecke und Fahrzeit eintragen.");return;}
+    x.avgSpeed=x.distance/(x.duration/60);
+  }else{x.duration=Number($("activityDuration").value)||null;}
+  state.activities.push(x);e.target.reset();updateActivityFields();$("customPoolWrap").classList.add("hidden");updateSwimPreview();updateCyclePreview();await save();toast("Sporteinheit im Trainingstagebuch gespeichert.");
+});
 $("stepsForm").addEventListener("submit",async e=>{e.preventDefault();const count=Number($("stepsInput").value);if(!Number.isInteger(count)||count<0||count>100000){toast("Bitte eine gültige Schrittzahl eingeben.");return;}state.steps=state.steps.filter(x=>x.date!==today());state.steps.push({date:today(),count});await save();toast("Schritte gespeichert.");});
 $("reminderForm").addEventListener("submit",async e=>{e.preventDefault();const title=$("reminderTitle").value.trim(),time=$("reminderTime").value;if(!title||!time){toast("Bitte Text und Uhrzeit eintragen.");return;}state.reminders.push({id:crypto.randomUUID(),title,time});e.target.reset();await save();toast("Erinnerung gespeichert. Hinweis: keine Push-Mitteilung.");});
 $("exportButton").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),state},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="mein-fortschritt-backup-"+today()+".json";a.click();URL.revokeObjectURL(url);toast("Backup wurde erstellt.");});

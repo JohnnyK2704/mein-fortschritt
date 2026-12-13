@@ -146,9 +146,22 @@
           <option>Dehnen</option><option>Fitnessstudio Ganzkörper</option><option>Fitnessstudio Oberkörper</option><option>Fitnessstudio Unterkörper</option><option>Laufen</option><option>Fitnessboxen</option><option>Kickboxen</option><option>Schwimmen</option><option>Radfahren</option><option>Walking</option><option>Sonstiges</option>
         </select>
         <div id="runFields" class="stack-form hidden">
-          <label for="runDistance">Distanz (km)</label><input id="runDistance" type="number" min="0" max="300" step="0.01" placeholder="z. B. 5,2">
+          <label for="runDistance">Distanz (km)</label><input id="runDistance" type="number" min="0.01" max="300" step="0.01" placeholder="z. B. 5,2">
           <label for="runDuration">Zeit (Minuten)</label><input id="runDuration" type="number" min="1" max="1440" step="1" placeholder="z. B. 32">
           <label for="runPulse">Durchschnittlicher Puls (optional)</label><input id="runPulse" type="number" min="30" max="240" placeholder="z. B. 145">
+        </div>
+        <div id="swimFields" class="stack-form hidden">
+          <label for="swimPoolLength">Bahnlänge (Meter)</label>
+          <select id="swimPoolLength"><option value="25">25 m</option><option value="50">50 m</option><option value="custom">Andere Bahnlänge</option></select>
+          <div id="customPoolWrap" class="hidden"><label for="swimCustomPool">Eigene Bahnlänge (Meter)</label><input id="swimCustomPool" type="number" min="5" max="200" step="1" placeholder="z. B. 20"></div>
+          <label for="swimLaps">Anzahl der Bahnen</label><input id="swimLaps" type="number" min="1" max="2000" step="1" placeholder="z. B. 40">
+          <label for="swimDuration">Zeit (Minuten, optional)</label><input id="swimDuration" type="number" min="1" max="1440" step="1" placeholder="z. B. 45">
+          <p class="form-note" id="swimDistancePreview">Gesamtdistanz wird aus Bahnlänge × Bahnen berechnet.</p>
+        </div>
+        <div id="cycleFields" class="stack-form hidden">
+          <label for="cycleDistance">Distanz (km)</label><input id="cycleDistance" type="number" min="0.01" max="1000" step="0.01" placeholder="z. B. 18,5">
+          <label for="cycleDuration">Zeit (Minuten)</label><input id="cycleDuration" type="number" min="1" max="1440" step="1" placeholder="z. B. 55">
+          <p class="form-note" id="cycleSpeedPreview">Durchschnittliches Tempo wird automatisch berechnet.</p>
         </div>
         <div id="generalFields" class="stack-form">
           <label for="activityDuration">Dauer in Minuten (optional)</label><input id="activityDuration" type="number" min="1" max="1440" placeholder="z. B. 60">
@@ -161,7 +174,11 @@
         <form id="stepsForm" class="input-row"><input id="stepsInput" type="number" min="0" max="100000" step="1" placeholder="Schrittzahl"><button class="primary-button">Speichern</button></form>
         <p class="form-note">Apple Health kann in dieser Windows-erstellten Web-App nicht direkt ausgelesen werden. Die Schrittzahl kannst du hier manuell übernehmen.</p>
       </div>
-      <div class="form-card"><h3>Heutige Aktivitäten</h3><div id="activityHistory" class="history-list"></div></div>
+      <div class="form-card">
+        <h3>Trainingstagebuch</h3>
+        <p class="form-note">Deine letzten 20 Einheiten mit Datum, Trainingswerten und Notizen – automatisch chronologisch sortiert.</p>
+        <div id="activityHistory" class="history-list"></div>
+      </div>
     </section>
 
     <section class="view hidden" id="rewardsView">
