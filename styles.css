@@ -24,3 +24,21 @@
 .reward-options button{min-height:40px}
 button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:390px){.reward-progress{gap:12px}.reward-ring{width:96px;height:96px}}
+
+
+/* Monochrome navigation icons */
+.tab .nav-icon{display:inline-flex;align-items:center;justify-content:center}
+.tab .nav-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tab .nav-icon svg path{fill:none}
+
+/* Achievement collection */
+.achievement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.achievement-tile{min-width:0;border:1px solid #e6ebe7;border-radius:16px;padding:13px 10px;text-align:center;background:#fff}
+.achievement-icon{width:48px;height:48px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;font-size:1.45rem;background:#edf5ef}
+.achievement-tile strong{display:block;font-size:.88rem}
+.achievement-tile p{font-size:.75rem;line-height:1.35;margin:5px 0 0;color:#6d7770}
+.achievement-tile.locked{filter:grayscale(1);opacity:.48;background:#f4f5f4}
+.achievement-tile.locked .achievement-icon{background:#e8eae8;color:#8d9690}
+.achievement-tile.unlocked{border-color:#b9d8c3}
+.achievement-tile.unlocked .achievement-icon{background:#e5f3e9}
+@media(min-width:520px){.achievement-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

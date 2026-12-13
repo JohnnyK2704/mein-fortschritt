@@ -95,6 +95,43 @@ function milestoneReached(target){
   const start=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date))[0];
   return start.kg>=target?w.kg<=target:w.kg>=target;
 }
+
+function achievementCatalog(){
+  const g=getGameStats(), dates=activeDateSet(), waterDays=new Map();
+  state.water.forEach(x=>waterDays.set(x.date,(waterDays.get(x.date)||0)+x.ml));
+  const allSport=new Set(state.activities.map(x=>x.date));
+  const totalSteps=state.steps.reduce((s,x)=>s+x.count,0);
+  const totalWater=state.water.reduce((s,x)=>s+x.ml,0);
+  const targets=milestoneTargets();
+  return [
+    {id:"first_entry",icon:"🌱",name:"Erster Schritt",desc:"Deinen ersten Eintrag speichern.",ok:dates.size>=1},
+    {id:"water_day",icon:"💧",name:"Wasserfreund",desc:"An einem Tag dein Trinkziel erreichen.",ok:[...waterDays.values()].some(v=>v>=state.waterGoal)},
+    {id:"sport_first",icon:"🏃",name:"In Bewegung",desc:"Deine erste Sporteinheit eintragen.",ok:state.activities.length>=1},
+    {id:"streak3",icon:"🔥",name:"Drei-Tage-Serie",desc:"Drei Tage in Folge aktiv sein.",ok:g.streak>=3},
+    {id:"streak7",icon:"⭐",name:"Eine ganze Woche",desc:"Sieben Tage in Folge aktiv sein.",ok:g.streak>=7},
+    {id:"streak14",icon:"🌟",name:"Zwei Wochen",desc:"14 Tage in Folge aktiv sein.",ok:g.streak>=14},
+    {id:"streak30",icon:"🏆",name:"Monats-Champion",desc:"30 Tage in Folge aktiv sein.",ok:g.streak>=30},
+    {id:"sport5",icon:"🥇",name:"Trainingsroutine",desc:"An fünf verschiedenen Tagen Sport eintragen.",ok:allSport.size>=5},
+    {id:"sport20",icon:"💪",name:"Trainingsfleiß",desc:"20 Sporteinheiten eintragen.",ok:state.activities.length>=20},
+    {id:"steps10k",icon:"👟",name:"10.000er",desc:"Einmal 10.000 Schritte erreichen.",ok:state.steps.some(x=>x.count>=10000)},
+    {id:"steps100k",icon:"🚶",name:"Schritt für Schritt",desc:"Insgesamt 100.000 Schritte sammeln.",ok:totalSteps>=100000},
+    {id:"water10l",icon:"🚰",name:"Gut hydriert",desc:"Insgesamt 10 Liter Wasser eintragen.",ok:totalWater>=10000},
+    {id:"weight5",icon:"⚖️",name:"Dranbleiber",desc:"Fünf Gewichtseinträge erfassen.",ok:state.weights.length>=5},
+    {id:"weight20",icon:"📈",name:"Konsequent dokumentiert",desc:"20 Gewichtseinträge erfassen.",ok:state.weights.length>=20},
+    {id:"milestone",icon:"🎯",name:"Etappenziel",desc:"Ein Zwischenziel erreichen.",ok:targets.some(m=>milestoneReached(m))},
+    {id:"all_milestones",icon:"👑",name:"Ziel erreicht",desc:"Dein Endzielgewicht erreichen.",ok:!!state.goalWeight&&milestoneReached(Number(state.goalWeight))}
+  ];
+}
+function renderAchievements(){
+  const catalog=achievementCatalog();state.unlockedBadges=state.unlockedBadges||[];
+  let changed=false;
+  catalog.forEach(a=>{if(a.ok&&!state.unlockedBadges.includes(a.id)){state.unlockedBadges.push(a.id);changed=true;}});
+  if(changed)dbPut();
+  $("achievementGrid").innerHTML=catalog.map(a=>{
+    const unlocked=state.unlockedBadges.includes(a.id);
+    return `<div class="achievement-tile ${unlocked?"unlocked":"locked"}"><div class="achievement-icon">${unlocked?a.icon:"?"}</div><strong>${unlocked?a.name:"Noch gesperrt"}</strong><p>${unlocked?a.desc:"Diese Auszeichnung wartet noch auf dich."}</p></div>`;
+  }).join("");
+}
 function renderRewards(){
   const g=getGameStats(),streak=Math.min(30,g.streak),percent=Math.round(streak/30*100);
   $("rewardBalance").textContent=fmt(g.balance);
@@ -102,18 +139,19 @@ function renderRewards(){
   $("thirtyPercent").textContent=percent+"%";$("thirtyCount").textContent=`${streak} von 30 aktiven Tagen`;
   $("thirtyText").textContent=streak===30?"Challenge geschafft! Wähle deine Belohnung.":`Noch ${30-streak} aktive Tage bis zur Freischaltung.`;
   const thirtyClaimed=(state.claimedRewards||[]).includes("streak30");
-  $("thirtyReward").innerHTML=streak>=30?(thirtyClaimed?`<p class="success-note">🎉 Belohnung eingelöst: ${state.rewardChoices?.streak30||""}</p>`:`<div class="reward-options">${["Kinobesuch","Filmmarathon","Theaterbesuch"].map(x=>`<button class="secondary-button" data-claim="${x}" data-reward-id="streak30">${x}</button>`).join("")}</div>`):'<p class="form-note">Nach 30 aufeinanderfolgenden aktiven Tagen kannst du eine Belohnung auswählen.</p>';
+  $("thirtyReward").innerHTML=streak>=30?(thirtyClaimed?`<p class="success-note">🎉 Belohnung eingelöst: ${state.rewardChoices?.streak30||""}</p>`:`<div class="reward-options">${["Kinobesuch","Filmmarathon","Theaterbesuch"].map(x=>`<button class="secondary-button" data-claim="${x}" data-reward-id="streak30">${x}</button>`).join("")}</div>`):'<p class="form-note">Ein ausgelassener Tag setzt die Serie auf 0. Nach 30 aufeinanderfolgenden aktiven Tagen kannst du eine Belohnung auswählen.</p>';
   const targets=milestoneTargets();
   $("milestoneRewards").innerHTML=targets.length?targets.map((m,i)=>{
     const start=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date))[0],last=latestWeight(),prev=i?targets[i-1]:start.kg;
     const reached=milestoneReached(m),progress=reached?100:pct(Math.abs(last.kg-prev),Math.abs(m-prev)),id="milestone"+String(m);
     const claimed=(state.claimedRewards||[]).includes(id);
-    return `<div class="milestone-row"><div class="reward-ring mini-ring" style="background:conic-gradient(var(--blue) ${progress*3.6}deg,#edf2f2 0deg)"><strong>${Math.round(progress)}%</strong></div><div class="milestone-detail"><strong>${m.toFixed(1).replace(".",",")} kg ${reached?"· erreicht":""}</strong>${claimed?`<p class="success-note">🎁 ${state.rewardChoices?.[id]||"Belohnung ausgewählt"}</p>`:reached?`<div class="reward-options">${["Wellnesstag","Kinobesuch","Essen bestellen"].map(x=>`<button class="secondary-button" data-claim="${x}" data-reward-id="${id}">${x}</button>`).join("")}</div>`:`<p class="subtle small">Fortschritt bis zum Zwischenziel</p>`}</div></div>`;
+    return `<div class="milestone-row"><div class="reward-ring mini-ring" style="background:conic-gradient(var(--blue) ${progress*3.6}deg,#edf2f2 0deg)"><strong>${Math.round(progress)}%</strong></div><div class="milestone-detail"><strong>${m.toFixed(1).replace(".",",")} kg ${reached?"· erreicht":""}</strong><p class="subtle small">${Math.round(progress)}% bis zu diesem Zwischenziel</p>${claimed?`<p class="success-note">🎁 ${state.rewardChoices?.[id]||"Belohnung ausgewählt"}</p>`:reached?`<div class="reward-options">${["Wellnesstag","Kinobesuch","Essen bestellen"].map(x=>`<button class="secondary-button" data-claim="${x}" data-reward-id="${id}">${x}</button>`).join("")}</div>`:""}</div></div>`;
   }).join(""):"<p class='subtle small'>Lege im Bereich Gewicht ein Startgewicht, ein Ziel und Zwischenziele fest.</p>";
   const shop=(state.shopItems||[]);
   $("shopItems").innerHTML=shop.length?shop.map(x=>`<div class="history-item"><span><strong>${x.name}</strong><br><span class="subtle small">${fmt(x.cost)} Punkte</span></span><button data-buy="${x.id}" ${g.balance<x.cost?"disabled":""}>Einlösen</button></div>`).join(""):"<p class='subtle small'>Noch keine Shop-Belohnungen. Erstelle deine eigenen oben.</p>";
   const unlocked=(state.unlockedRewards||[]);
   $("unlockedRewards").innerHTML=unlocked.length?unlocked.map(x=>`<div class="history-item"><span>🎁 ${x.name}</span><span class="subtle small">${dateFmt(x.date)}</span></div>`).join(""):"<p class='subtle small'>Hier erscheinen deine freigeschalteten Belohnungen.</p>";
+  renderAchievements();
 }
 function reportStart(){
   const now=new Date(),p=state.reportPeriod||"week",d=new Date(now);
@@ -224,6 +262,13 @@ $("clearDataButton").addEventListener("click",async()=>{if(!confirm("Wirklich al
 async function init(){
   db=await openDB();const saved=await dbGet();if(saved)state={...state,...saved};
   state.restDays=state.restDays||[];state.shopItems=state.shopItems||[];state.claimedRewards=state.claimedRewards||[];state.rewardChoices=state.rewardChoices||{};state.unlockedRewards=state.unlockedRewards||[];state.shopSpent=state.shopSpent||0;state.difficulty=state.difficulty||"medium";
+  if(!state.shopItems.length)state.shopItems=[
+    {id:"starter_movie",name:"Kinobesuch",cost:350},
+    {id:"starter_wellness",name:"Wellness- oder Saunatag",cost:650},
+    {id:"starter_food",name:"Essen bestellen",cost:450},
+    {id:"starter_sport",name:"Neues Sportaccessoire",cost:900},
+    {id:"starter_day",name:"Besonderer Ausflug",cost:1200}
+  ];
   const d=new Date();$("dailyQuote").textContent=["Du musst nicht perfekt sein. Bleib einfach dran.","Kleine Schritte ergeben große Veränderungen.","Heute zählt nicht Perfektion, sondern dass du weitermachst.","Dein Fortschritt entsteht durch die Dinge, die du regelmäßig tust."][d.getDate()%4];
   if("serviceWorker" in navigator && location.protocol!=="file:"){try{await navigator.serviceWorker.register("./sw.js");}catch(err){console.warn("Service Worker konnte nicht registriert werden",err);}}
   render();showView("dashboard");

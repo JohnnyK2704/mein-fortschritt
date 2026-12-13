@@ -93,9 +93,9 @@
     <nav class="tabbar" aria-label="Hauptnavigation">
       <button class="tab active" data-tab="dashboard"><span>⌂</span>Übersicht</button>
       <button class="tab" data-tab="weight"><span>⚖</span>Gewicht</button>
-      <button class="tab" data-tab="water"><span>◉</span>Trinken</button>
+      <button class="tab" data-tab="water"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8C9.2 7 5.8 10.7 5.8 15a6.2 6.2 0 0 0 12.4 0C18.2 10.7 14.8 7 12 2.8Z"/></svg></span>Trinken</button>
       <button class="tab" data-tab="activity"><span>♧</span>Sport</button>
-      <button class="tab" data-tab="rewards"><span>🎁</span>Belohnungen</button>
+      <button class="tab" data-tab="rewards"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9h18v12H3zM2 5h20v4H2zM12 5v16M12 5H7.5a2.5 2.5 0 1 1 2.5-2.5C10 4 12 5 12 5Zm0 0h4.5A2.5 2.5 0 1 0 14 2.5C14 4 12 5 12 5Z"/></svg></span>Belohnungen</button>
       <button class="tab" data-tab="reports"><span>▥</span>Berichte</button>
     </nav>
 
@@ -172,6 +172,7 @@
       <div class="form-card"><h3>Deine freigeschalteten Belohnungen</h3><div id="unlockedRewards" class="history-list"></div></div>
       <div class="form-card"><h3>Eigene Belohnung erstellen</h3><form id="shopForm" class="stack-form"><label for="shopName">Belohnung</label><input id="shopName" placeholder="z. B. neues Sportshirt" required><label for="shopCost">Punkte</label><input id="shopCost" type="number" min="1" max="100000" value="300" required><button class="primary-button">Zum Shop hinzufügen</button></form></div>
       <div class="form-card"><h3>Shop</h3><div id="shopItems" class="history-list"></div></div>
+      <div class="form-card"><h3>Auszeichnungen</h3><p class="subtle small">Schalte Erfolge frei. Noch nicht erreichte Auszeichnungen bleiben verborgen bzw. ausgegraut.</p><div id="achievementGrid" class="achievement-grid"></div></div>
     </section>
     <section class="view hidden" id="reportsView">
       <div class="view-header"><p class="eyebrow">DRANBLEIBEN</p><h2>Deine Berichte</h2><p class="subtle">Deine bisherigen Wochen im Überblick.</p></div>
