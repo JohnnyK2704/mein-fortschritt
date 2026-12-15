@@ -54,10 +54,11 @@
           <div class="ring" id="waterRing"><div><strong id="waterPercent">0%</strong><span>heute</span></div></div>
           <div><div class="metric compact"><strong id="waterAmount">0</strong><span>ml</span></div><p class="subtle small">Ziel <span id="waterGoalLabel">2.500</span> ml</p></div>
         </div>
+        <label class="date-entry-label" for="waterEntryDateDashboard">Eintrag für</label><input class="date-entry-input" id="waterEntryDateDashboard" data-water-date type="date">
         <div class="quick-water">
-          <button data-water="330"><span aria-hidden="true">🥫</span><small>330 ml</small></button>
-          <button data-water="500"><span aria-hidden="true">🥫</span><small>500 ml</small></button>
-          <button data-water="1500"><span aria-hidden="true">🧴</span><small>1,5 l</small></button>
+          <button data-water="330"><span class="can-icon" aria-hidden="true"></span><small>330 ml</small></button>
+          <button data-water="500"><span class="can-icon" aria-hidden="true"></span><small>500 ml</small></button>
+          <button data-water="1500"><small>1,5 l</small></button>
         </div>
         <button class="text-button" data-tab="water">Trinkverlauf →</button>
       </article>
@@ -102,6 +103,7 @@
     <section class="view hidden" id="weightView">
       <div class="view-header"><p class="eyebrow">DEINE ENTWICKLUNG</p><h2>Gewicht</h2><p class="subtle">Erfasse dein Gewicht und verfolge deine Zwischenziele.</p></div>
       <form id="weightForm" class="form-card">
+        <label for="weightDate">Datum der Messung</label><input id="weightDate" type="date" required>
         <label for="weightInput">Aktuelles Gewicht (kg)</label>
         <div class="input-row"><input id="weightInput" type="text" inputmode="decimal" pattern="[0-9]+([,.][0-9]{1,2})?" maxlength="6" placeholder="z. B. 88,50" required><button class="primary-button">Speichern</button></div>
         <p class="form-note">Du kannst bis zu zwei Nachkommastellen eingeben. Fehlende Stellen werden automatisch mit Nullen ergänzt (z. B. 80 → 80,00 kg).</p>
@@ -128,10 +130,11 @@
         <div class="ring large-ring" id="waterRingLarge"><div><strong id="waterPercentLarge">0%</strong><span>erreicht</span></div></div>
         <div class="metric centered"><strong id="waterAmountLarge">0</strong><span>ml getrunken</span></div>
         <p class="subtle centered">Tagesziel: <span id="waterGoalLarge">2.500</span> ml</p>
+        <label class="date-entry-label" for="waterEntryDate">Einträge für</label><input class="date-entry-input" id="waterEntryDate" data-water-date type="date">
         <div class="quick-water large-quick">
-          <button data-water="330"><span aria-hidden="true">🥫</span><b>330 ml</b></button>
-          <button data-water="500"><span aria-hidden="true">🥫</span><b>500 ml</b></button>
-          <button data-water="1500"><span aria-hidden="true">🧴</span><b>1,5 l</b></button>
+          <button data-water="330"><span class="can-icon" aria-hidden="true"></span><b>330 ml</b></button>
+          <button data-water="500"><span class="can-icon" aria-hidden="true"></span><b>500 ml</b></button>
+          <button data-water="1500"><b>1,5 l</b></button>
         </div>
       </div>
       <div class="form-card"><h3>Tagesziel einstellen</h3><form id="waterGoalForm" class="input-row"><input id="waterGoalInput" type="number" min="250" max="10000" step="50"><button class="primary-button">Speichern</button></form></div>
@@ -139,8 +142,9 @@
     </section>
 
     <section class="view hidden" id="activityView">
-      <div class="view-header"><p class="eyebrow">AKTIV BLEIBEN</p><h2>Sport & Bewegung</h2><p class="subtle">Dokumentiere deine Bewegung von heute.</p></div>
+      <div class="view-header"><p class="eyebrow">AKTIV BLEIBEN</p><h2>Sport & Bewegung</h2><p class="subtle">Dokumentiere deine Bewegung – auch rückwirkend für vergangene Tage.</p></div>
       <form id="activityForm" class="form-card stack-form">
+        <label for="activityDate">Datum der Sporteinheit</label><input id="activityDate" type="date" required>
         <label for="activityType">Sporteinheit</label>
         <select id="activityType">
           <option>Dehnen</option><option>Fitnessstudio Ganzkörper</option><option>Fitnessstudio Oberkörper</option><option>Fitnessstudio Unterkörper</option><option>Laufen</option><option>Fitnessboxen</option><option>Kickboxen</option><option>Schwimmen</option><option>Radfahren</option><option>Walking</option><option>Sonstiges</option>
@@ -171,7 +175,7 @@
       </form>
       <div class="form-card">
         <h3>Schritte heute</h3>
-        <form id="stepsForm" class="input-row"><input id="stepsInput" type="number" min="0" max="100000" step="1" placeholder="Schrittzahl"><button class="primary-button">Speichern</button></form>
+        <label for="stepsDate">Datum</label><input id="stepsDate" type="date" required><form id="stepsForm" class="input-row"><input id="stepsInput" type="number" min="0" max="100000" step="1" placeholder="Schrittzahl"><button class="primary-button">Speichern</button></form>
         <p class="form-note">Apple Health kann in dieser Windows-erstellten Web-App nicht direkt ausgelesen werden. Die Schrittzahl kannst du hier manuell übernehmen.</p>
       </div>
       <div class="form-card"><h3>Schritte im Verlauf</h3><p class="form-note">Deine tägliche Schrittentwicklung der letzten 7 Tage.</p><div id="stepsChart" class="steps-chart"></div></div>

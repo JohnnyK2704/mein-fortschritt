@@ -26,6 +26,22 @@ function previousDate(date=today()){
   const d=new Date(date+"T12:00:00");d.setDate(d.getDate()-1);return d.toISOString().slice(0,10);
 }
 function stepsForDate(date){return state.steps.find(x=>x.date===date)?.count ?? null;}
+function selectedWaterDate(){
+  const active=document.querySelector('[data-water-date]:not(.hidden)');
+  const value=active?.value || $("waterEntryDate")?.value || $("waterEntryDateDashboard")?.value;
+  return value || today();
+}
+function initializeEntryDates(){
+  ["weightDate","stepsDate","activityDate","waterEntryDate","waterEntryDateDashboard"].forEach(id=>{
+    const el=$(id);if(el&&!el.value)el.value=today();
+  });
+  const a=$("waterEntryDate"),b=$("waterEntryDateDashboard");
+  if(a&&b){
+    a.addEventListener("change",()=>{b.value=a.value;renderWater();});
+    b.addEventListener("change",()=>{a.value=b.value;renderWater();});
+  }
+}
+
 
 function latestWeight(){return [...state.weights].sort((a,b)=>b.date.localeCompare(a.date))[0];}
 function pct(a,b){return b>0?Math.min(100,Math.max(0,a/b*100)):0;}
@@ -237,7 +253,7 @@ function renderWeight(){
 }
 function renderWater(){
   const list=waterToday().slice().reverse();
-  $("waterHistory").innerHTML=list.length?list.map(x=>`<div class="history-item"><span>${new Date(x.time).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</span><strong>${x.ml} ml</strong><button data-delete-water="${x.id}">Löschen</button></div>`).join(""):"<p class='subtle small'>Heute noch nichts eingetragen.</p>";
+  $("waterHistory").innerHTML=list.length?list.map(x=>`<div class="history-item"><span>${new Date(x.time).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</span><strong>${x.ml} ml</strong><button data-delete-water="${x.id}">Löschen</button></div>`).join(""):"<p class='subtle small'>Für diesen Tag noch nichts eingetragen.</p>";
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function renderStepsChart(){
@@ -292,7 +308,7 @@ document.addEventListener("click",async e=>{
     if(item&&g.balance>=item.cost){state.shopSpent=(state.shopSpent||0)+item.cost;state.unlockedRewards=state.unlockedRewards||[];state.unlockedRewards.push({name:item.name,date:today(),id:item.id});await save();toast("Belohnung eingelöst! Dein Level bleibt unverändert.");}return;
   }
   const period=e.target.closest("[data-period]");if(period){state.reportPeriod=period.dataset.period;await save();return;}
-  const water=e.target.closest("[data-water]");if(water){state.water.push({id:crypto.randomUUID(),date:today(),time:new Date().toISOString(),ml:Number(water.dataset.water)});await save();toast("Trinkmenge gespeichert.");return;}
+  const water=e.target.closest("[data-water]");if(water){const entryDate=selectedWaterDate();if(entryDate>today()){toast("Bitte kein zukünftiges Datum wählen.");return;}state.water.push({id:crypto.randomUUID(),date:entryDate,time:new Date().toISOString(),ml:Number(water.dataset.water)});await save();toast("Trinkmenge für "+dateFmt(entryDate)+" gespeichert.");return;}
   const dw=e.target.closest("[data-delete-water]");if(dw){state.water=state.water.filter(x=>x.id!==dw.dataset.deleteWater);await save();return;}
   const dwt=e.target.closest("[data-delete-weight]");if(dwt){state.weights=state.weights.filter(x=>x.id!==dwt.dataset.deleteWeight);await save();return;}
   const da=e.target.closest("[data-delete-activity]");if(da){state.activities=state.activities.filter(x=>x.id!==da.dataset.deleteActivity);await save();return;}
@@ -307,8 +323,8 @@ $("weightForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const kg=parseWeight($("weightInput").value);
   if(!Number.isFinite(kg)||kg<20||kg>350){toast("Bitte ein gültiges Gewicht mit maximal zwei Nachkommastellen eingeben.");return;}
-  state.weights.push({id:crypto.randomUUID(),date:today(),kg:Number(kg.toFixed(2))});
-  $("weightInput").value="";await save();toast("Gewicht gespeichert: "+weightFmt(kg)+" kg");
+  const entryDate=$("weightDate").value||today();if(entryDate>today()){toast("Bitte kein zukünftiges Datum wählen.");return;}state.weights.push({id:crypto.randomUUID(),date:entryDate,kg:Number(kg.toFixed(2))});
+  $("weightInput").value="";await save();toast("Gewicht vom "+dateFmt(entryDate)+" gespeichert: "+weightFmt(kg)+" kg");
 });
 $("goalsForm").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -339,7 +355,7 @@ $("swimPoolLength").addEventListener("change",()=>{$("customPoolWrap").classList
 $("activityForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const type=$("activityType").value;
-  const x={id:crypto.randomUUID(),date:today(),type,notes:$("activityNotes").value.trim()};
+  const entryDate=$("activityDate").value||today();if(entryDate>today()){toast("Bitte kein zukünftiges Datum wählen.");return;}const x={id:crypto.randomUUID(),date:entryDate,type,notes:$("activityNotes").value.trim()};
   if(type==="Laufen"){
     x.distance=Number($("runDistance").value)||null;x.duration=Number($("runDuration").value)||null;x.pulse=Number($("runPulse").value)||null;
     if(!x.distance||!x.duration){toast("Bitte Laufdistanz und Laufzeit eintragen.");return;}
@@ -353,7 +369,7 @@ $("activityForm").addEventListener("submit",async e=>{
   }else{x.duration=Number($("activityDuration").value)||null;}
   state.activities.push(x);e.target.reset();updateActivityFields();$("customPoolWrap").classList.add("hidden");updateSwimPreview();updateCyclePreview();await save();toast("Sporteinheit im Trainingstagebuch gespeichert.");
 });
-$("stepsForm").addEventListener("submit",async e=>{e.preventDefault();const count=Number($("stepsInput").value);if(!Number.isInteger(count)||count<0||count>100000){toast("Bitte eine gültige Schrittzahl eingeben.");return;}state.steps=state.steps.filter(x=>x.date!==today());state.steps.push({date:today(),count});await save();toast("Schritte gespeichert.");});
+$("stepsForm").addEventListener("submit",async e=>{e.preventDefault();const count=Number($("stepsInput").value),entryDate=$("stepsDate").value||today();if(!Number.isInteger(count)||count<0||count>100000){toast("Bitte eine gültige Schrittzahl eingeben.");return;}if(entryDate>today()){toast("Bitte kein zukünftiges Datum wählen.");return;}state.steps=state.steps.filter(x=>x.date!==entryDate);state.steps.push({date:entryDate,count});await save();toast("Schritte für "+dateFmt(entryDate)+" gespeichert.");});
 $("reminderForm").addEventListener("submit",async e=>{e.preventDefault();const title=$("reminderTitle").value.trim(),time=$("reminderTime").value;if(!title||!time){toast("Bitte Text und Uhrzeit eintragen.");return;}state.reminders.push({id:crypto.randomUUID(),title,time});e.target.reset();await save();toast("Erinnerung gespeichert. Hinweis: keine Push-Mitteilung.");});
 $("exportButton").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),state},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="mein-fortschritt-backup-"+today()+".json";a.click();URL.revokeObjectURL(url);toast("Backup wurde erstellt.");});
 $("importInput").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!data.state||!Array.isArray(data.state.weights)||!Array.isArray(data.state.water))throw new Error();state={...state,...data.state};await save();toast("Backup importiert.");}catch{toast("Die Datei ist kein gültiges Backup.");}e.target.value="";});

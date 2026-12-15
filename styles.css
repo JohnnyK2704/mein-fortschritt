@@ -71,3 +71,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .steps-bar-track{height:105px;width:100%;max-width:27px;border-radius:7px;background:#edf1ed;display:flex;align-items:end;overflow:hidden}
 .steps-bar{width:100%;background:var(--orange);border-radius:6px 6px 2px 2px;min-height:0}
 .steps-bar-wrap small{font-size:9px;color:var(--muted)}
+
+/* Rückwirkende Einträge und neutrale Getränkedosen */
+.date-entry-label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+.date-entry-input{width:100%;max-width:220px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:inherit;font:inherit;margin-bottom:8px}
+.can-icon{position:relative;display:inline-block;width:17px;height:24px;border:1.6px solid currentColor;border-radius:4px 4px 5px 5px;box-sizing:border-box;background:transparent}
+.can-icon:before{content:"";position:absolute;left:3px;right:3px;top:-3px;height:2px;border:1px solid currentColor;border-radius:3px 3px 0 0;background:transparent}
+.can-icon:after{content:"";position:absolute;left:3px;right:3px;top:5px;border-top:1px solid currentColor;opacity:.65}
+.quick-water button{color:inherit}
