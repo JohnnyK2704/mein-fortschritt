@@ -7,6 +7,12 @@ let db;
 const $ = id => document.getElementById(id);
 const today = () => new Date().toISOString().slice(0,10);
 const fmt = n => new Intl.NumberFormat("de-DE").format(Math.round(n));
+const parseWeight = value => {
+  const normalized = String(value ?? "").trim().replace(",", ".");
+  if (!/^\\d+(\\.\\d{1,2})?$/.test(normalized)) return NaN;
+  return Number(normalized);
+};
+const weightFmt = n => Number(n).toFixed(2).replace(".", ",");
 const dateFmt = d => new Date(d+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 function dbGet(){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readonly");const req=tx.objectStore(STORE).get(KEY);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});}
@@ -16,9 +22,21 @@ function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show")
 function waterToday(){return state.water.filter(x=>x.date===today());}
 function activitiesToday(){return state.activities.filter(x=>x.date===today());}
 function stepsToday(){return state.steps.find(x=>x.date===today())?.count||0;}
+function previousDate(date=today()){
+  const d=new Date(date+"T12:00:00");d.setDate(d.getDate()-1);return d.toISOString().slice(0,10);
+}
+function stepsForDate(date){return state.steps.find(x=>x.date===date)?.count ?? null;}
+
 function latestWeight(){return [...state.weights].sort((a,b)=>b.date.localeCompare(a.date))[0];}
 function pct(a,b){return b>0?Math.min(100,Math.max(0,a/b*100)):0;}
 function setRing(id,p){$(id).style.background=`conic-gradient(var(--blue) ${p*3.6}deg,#edf2f2 0deg)`;}
+function directionalProgress(start,current,target){
+  const direction = target < start ? -1 : 1;
+  const totalDistance = Math.abs(target-start);
+  if (totalDistance < 0.0001) return Math.abs(current-target)<0.001 ? 100 : 0;
+  const moved = (current-start)*direction;
+  return Math.max(0,Math.min(100,moved/totalDistance*100));
+}
 function weightGoalProgress(){
   const sorted=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date));
   if(!sorted.length||!state.goalWeight)return null;
@@ -27,9 +45,10 @@ function weightGoalProgress(){
   const valid=state.milestones.map(Number).filter(x=>Number.isFinite(x)&&((x-start)*direction>0)&&((goal-x)*direction>=0)).sort((a,b)=>direction*(a-b));
   const targets=[...valid,goal];
   const next=targets.find(x=>(x-current)*direction>0) ?? goal;
-  const previous=[start,...targets.filter(x=>(x-current)*direction<=0)].at(-1);
-  const segment=pct(Math.abs(previous-current),Math.abs(previous-next));
-  const total=pct(Math.abs(start-current),Math.abs(start-goal));
+  const passed=targets.filter(x=>(x-current)*direction<=0);
+  const previous=passed.length?passed.at(-1):(targets.indexOf(next)>0?targets[targets.indexOf(next)-1]:start);
+  const segment=directionalProgress(previous,current,next);
+  const total=directionalProgress(start,current,goal);
   return {next,previous,segment,total,reached:Math.abs(current-goal)<0.001};
 }
 
@@ -79,9 +98,10 @@ function getGameStats(){
 function renderGame(){
   const g=getGameStats(),names=["Starter","Dranbleiber","Routiniert","Ausdauer-Profi","Zieljäger","Champion","Elite","Meister","Legende","Ikone","Unaufhaltsam","Mythos"];
   $("levelName").textContent=`Level ${g.level} · ${names[Math.min(g.level-1,names.length-1)]||"Mythos"}`;
-  $("xpSummary").textContent=`${fmt(g.levelXP)} Level-XP · ${fmt(g.penalty)} Inaktivitätsabzug`;
+  $("xpSummary").textContent=`${fmt(g.levelXP)} XP insgesamt · ${fmt(g.penalty)} Inaktivitätsabzug`;
+  $("xpCurrent").textContent=`${fmt(g.inLevel)} / ${fmt(g.span)} XP in diesem Level`;
   $("xpProgress").style.width=Math.min(100,g.inLevel/g.span*100)+"%";
-  $("xpNext").textContent=`Noch ${fmt(g.span-g.inLevel)} XP bis Level ${g.level+1}. Shop-Käufe verändern dein Level nicht.`;
+  $("xpNext").textContent=`Noch ${fmt(g.span-g.inLevel)} XP bis Level ${g.level+1}.`;
   $("streakValue").textContent=g.streak;$("weeklyQuestValue").textContent=`${Math.min(g.sportDays,3)}/3`;$("waterQuestValue").textContent=`${Math.min(g.waterDays,5)}/5`;
   $("badgeList").innerHTML=g.badges.map(b=>`<span class="badge ${b.earned?"earned":""}"><span class="badge-icon">${b.icon}</span>${b.name}${b.earned?" ✓":""}</span>`).join("");
 }
@@ -143,9 +163,9 @@ function renderRewards(){
   const targets=milestoneTargets();
   $("milestoneRewards").innerHTML=targets.length?targets.map((m,i)=>{
     const start=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date))[0],last=latestWeight(),prev=i?targets[i-1]:start.kg;
-    const reached=milestoneReached(m),progress=reached?100:pct(Math.abs(last.kg-prev),Math.abs(m-prev)),id="milestone"+String(m);
+    const reached=milestoneReached(m),progress=reached?100:directionalProgress(prev,last.kg,m),id="milestone"+String(m);
     const claimed=(state.claimedRewards||[]).includes(id);
-    return `<div class="milestone-row"><div class="reward-ring mini-ring" style="background:conic-gradient(var(--blue) ${progress*3.6}deg,#edf2f2 0deg)"><strong>${Math.round(progress)}%</strong></div><div class="milestone-detail"><strong>${m.toFixed(1).replace(".",",")} kg ${reached?"· erreicht":""}</strong><p class="subtle small">${Math.round(progress)}% bis zu diesem Zwischenziel</p>${claimed?`<p class="success-note">🎁 ${state.rewardChoices?.[id]||"Belohnung ausgewählt"}</p>`:reached?`<div class="reward-options">${["Wellnesstag","Kinobesuch","Essen bestellen"].map(x=>`<button class="secondary-button" data-claim="${x}" data-reward-id="${id}">${x}</button>`).join("")}</div>`:""}</div></div>`;
+    return `<div class="milestone-row"><div class="reward-ring mini-ring" style="background:conic-gradient(var(--blue) ${progress*3.6}deg,#edf2f2 0deg)"><strong>${Math.round(progress)}%</strong></div><div class="milestone-detail"><strong>${weightFmt(m)} kg ${reached?"· erreicht":""}</strong><p class="subtle small">${Math.round(progress)}% des Weges zum Zwischenziel erreicht</p>${claimed?`<p class="success-note">🎁 ${state.rewardChoices?.[id]||"Belohnung ausgewählt"}</p>`:reached?`<div class="reward-options">${["Wellnesstag","Kinobesuch","Essen bestellen"].map(x=>`<button class="secondary-button" data-claim="${x}" data-reward-id="${id}">${x}</button>`).join("")}</div>`:""}</div></div>`;
   }).join(""):"<p class='subtle small'>Lege im Bereich Gewicht ein Startgewicht, ein Ziel und Zwischenziele fest.</p>";
   const shop=(state.shopItems||[]);
   $("shopItems").innerHTML=shop.length?shop.map(x=>`<div class="history-item"><span><strong>${x.name}</strong><br><span class="subtle small">${fmt(x.cost)} Punkte</span></span><button data-buy="${x.id}" ${g.balance<x.cost?"disabled":""}>Einlösen</button></div>`).join(""):"<p class='subtle small'>Noch keine Shop-Belohnungen. Erstelle deine eigenen oben.</p>";
@@ -161,7 +181,7 @@ function reportStart(){
 }
 function renderReports(){
   const start=reportStart(),w=state.weights.filter(x=>x.date>=start).sort((a,b)=>a.date.localeCompare(b.date));
-  $("weekWeight").textContent=w.length>=2?((w.at(-1).kg-w[0].kg)>0?"+":"")+(w.at(-1).kg-w[0].kg).toFixed(1)+" kg":w.length===1?"1 Messung":"–";
+  $("weekWeight").textContent=w.length>=2?((w.at(-1).kg-w[0].kg)>0?"+":"")+weightFmt(w.at(-1).kg-w[0].kg)+" kg":w.length===1?"1 Messung":"–";
   const water=state.water.filter(x=>x.date>=start),days=new Set(water.map(x=>x.date));
   $("weekWater").textContent=days.size?(water.reduce((s,x)=>s+x.ml,0)/days.size/1000).toFixed(1).replace(".",",")+" l":"–";
   $("weekActivities").textContent=state.activities.filter(x=>x.date>=start).length;
@@ -173,25 +193,34 @@ function render(){
   const wt=latestWeight(), amount=waterToday().reduce((s,x)=>s+x.ml,0), wp=pct(amount,state.waterGoal), acts=activitiesToday(), steps=stepsToday();
   $("todayLabel").textContent=new Date().toLocaleDateString("de-DE",{weekday:"long"}).toUpperCase();
   $("datePill").textContent=new Date().toLocaleDateString("de-DE",{day:"2-digit",month:"short"});
-  $("currentWeight").textContent=wt?wt.kg.toFixed(1).replace(".",","):"–";
+  $("currentWeight").textContent=wt?weightFmt(wt.kg):"–";
   const start=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date))[0];
   const loss=start&&wt?start.kg-wt.kg:null;
   const goalProgress=weightGoalProgress();
-  $("weightProgressText").textContent=wt?(state.goalWeight?`${Math.abs(wt.kg-state.goalWeight).toFixed(1).replace(".",",")} kg bis zum Endziel`:"Gewicht zuletzt am "+dateFmt(wt.date)):"Noch kein Gewicht eingetragen";
+  $("weightProgressText").textContent=wt?(state.goalWeight?`${weightFmt(Math.abs(wt.kg-state.goalWeight))} kg bis zum Endziel`:"Gewicht zuletzt am "+dateFmt(wt.date)):"Noch kein Gewicht eingetragen";
   $("weightProgress").style.width=goalProgress?`${goalProgress.segment}%`:"0%";
   $("weightProgressPercent").textContent=goalProgress?(goalProgress.reached?"100%":`${Math.round(goalProgress.segment)}%`):"0%";
-  $("weightProgressLabel").textContent=goalProgress?(goalProgress.reached?"Endziel erreicht!":`bis ${goalProgress.next.toFixed(1).replace(".",",")} kg`):"bis zum nächsten Ziel";
+  $("weightProgressLabel").textContent=goalProgress?(goalProgress.reached?"Endziel erreicht!":`bis ${weightFmt(goalProgress.next)} kg`):"bis zum nächsten Ziel";
   $("totalGoalProgress").textContent=goalProgress?`Gesamtfortschritt zum Endziel: ${Math.round(goalProgress.total)}%`:(state.goalWeight?"Trage dein Startgewicht ein, um den Fortschritt zu berechnen.":"Lege ein Zielgewicht fest, um deinen Fortschritt zu sehen.");
   $("waterAmount").textContent=fmt(amount);$("waterPercent").textContent=Math.round(wp)+"%";$("waterGoalLabel").textContent=fmt(state.waterGoal);setRing("waterRing",wp);
   $("activityCount").textContent=acts.length;$("activitySummary").textContent=acts.length?acts.map(x=>x.type).join(", "):"Deine heutige Sporteinheit ist noch offen.";
   $("stepsToday").textContent=steps?fmt(steps):"–";$("stepsProgress").style.width=pct(steps,10000)+"%";
-  $("heroHeadline").textContent=loss!==null&&loss>0?`Schon ${loss.toFixed(1).replace(".",",")} kg geschafft!`:"Du bist auf deinem Weg.";
+  const todayStepsEntry=stepsForDate(today()), prevSteps=stepsForDate(previousDate()), deltaEl=$("stepsDelta");
+  if(todayStepsEntry===null){deltaEl.textContent="Trage heute deine Schritte ein, um den Vergleich zu sehen.";deltaEl.className="step-delta neutral";}
+  else if(prevSteps===null){deltaEl.textContent="Zum Vortag fehlen noch Daten.";deltaEl.className="step-delta neutral";}
+  else if(prevSteps===0){deltaEl.textContent=todayStepsEntry>0?"Mehr Schritte als am Vortag (Vortag: 0)":"Gleich viele Schritte wie am Vortag";deltaEl.className="step-delta neutral";}
+  else {
+    const delta=(todayStepsEntry-prevSteps)/prevSteps*100, sign=delta>0?"+":"";
+    deltaEl.textContent=`${sign}${delta.toFixed(1).replace(".",",")}% zum Vortag`;
+    deltaEl.className="step-delta "+(delta>0?"positive":delta<0?"negative":"neutral");
+  }
+  $("heroHeadline").textContent=loss!==null&&loss>0?`Schon ${weightFmt(loss)} kg geschafft!`:"Du bist auf deinem Weg.";
   $("heroSubline").textContent=acts.length?`Du hast heute bereits ${acts.length} Sporteinheit${acts.length===1?"":"en"} erfasst.`:"Jeder Eintrag bringt dich deinem Ziel näher.";
   $("waterAmountLarge").textContent=fmt(amount);$("waterPercentLarge").textContent=Math.round(wp)+"%";$("waterGoalLarge").textContent=fmt(state.waterGoal);setRing("waterRingLarge",wp);
-  $("startWeightStat").textContent=start?start.kg.toFixed(1).replace(".",",")+" kg":"–";
-  $("goalWeightStat").textContent=state.goalWeight?Number(state.goalWeight).toFixed(1).replace(".",",")+" kg":"–";
-  $("weightChangeStat").textContent=loss===null?"–":(loss>=0?"−":"+")+Math.abs(loss).toFixed(1).replace(".",",")+" kg";
-  $("goalInput").value=state.goalWeight||"";$("milestonesInput").value=state.milestones.join(", ");$("waterGoalInput").value=state.waterGoal;
+  $("startWeightStat").textContent=start?weightFmt(start.kg)+" kg":"–";
+  $("goalWeightStat").textContent=state.goalWeight?weightFmt(Number(state.goalWeight))+" kg":"–";
+  $("weightChangeStat").textContent=loss===null?"–":(loss>=0?"−":"+")+weightFmt(Math.abs(loss))+" kg";
+  $("goalInput").value=state.goalWeight===null?"":weightFmt(state.goalWeight);$("milestonesInput").value=state.milestones.map(weightFmt).join("; ");$("waterGoalInput").value=state.waterGoal;
   renderWeight();renderWater();renderActivities();renderReports();renderReminders();renderGame();renderRewards();
   if($("difficultySelect"))$("difficultySelect").value=state.difficulty||"medium";
   if($("difficultyDescription"))$("difficultyDescription").textContent=({easy:"Ab dem 4. aufeinanderfolgenden Tag ohne Eintrag: −10 Level-XP pro Tag.",medium:"Ab dem 2. aufeinanderfolgenden Tag ohne Eintrag: −25 Level-XP pro Tag.",hard:"Ab dem 1. inaktiven Tag: −40 Level-XP pro Tag."})[state.difficulty||"medium"];
@@ -199,19 +228,34 @@ function render(){
 }
 function renderWeight(){
   const list=[...state.weights].sort((a,b)=>b.date.localeCompare(a.date));
-  $("weightHistory").innerHTML=list.length?list.map(x=>`<div class="history-item"><span>${dateFmt(x.date)}</span><strong>${x.kg.toFixed(1).replace(".",",")} kg</strong><button data-delete-weight="${x.id}">Löschen</button></div>`).join(""):"<p class='subtle small'>Noch keine Gewichtseinträge.</p>";
+  $("weightHistory").innerHTML=list.length?list.map(x=>`<div class="history-item"><span>${dateFmt(x.date)}</span><strong>${weightFmt(x.kg)} kg</strong><button data-delete-weight="${x.id}">Löschen</button></div>`).join(""):"<p class='subtle small'>Noch keine Gewichtseinträge.</p>";
   const chart=$("weightChart");
   if(list.length<2){chart.className="chart-empty";chart.textContent=list.length?"Trage mindestens zwei Messungen ein, um den Verlauf zu sehen.":"Trage dein Gewicht ein, um deinen Verlauf zu sehen.";return;}
   const vals=[...list].reverse(), min=Math.min(...vals.map(x=>x.kg)),max=Math.max(...vals.map(x=>x.kg)),span=max-min||1;
   const pts=vals.map((x,i)=>`${20+i*260/(vals.length-1)},${95-(x.kg-min)/span*70}`).join(" ");
-  chart.className="";chart.innerHTML=`<svg viewBox="0 0 300 115" role="img" aria-label="Gewichtsverlauf"><line x1="15" y1="96" x2="285" y2="96" stroke="#e5ebe5"/><polyline points="${pts}" fill="none" stroke="#367a5b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${vals.map((x,i)=>`<circle cx="${20+i*260/(vals.length-1)}" cy="${95-(x.kg-min)/span*70}" r="4" fill="#367a5b"/>`).join("")}</svg><p class="form-note">Von ${vals[0].kg.toFixed(1)} kg auf ${vals.at(-1).kg.toFixed(1)} kg</p>`;
+  chart.className="";chart.innerHTML=`<svg viewBox="0 0 300 115" role="img" aria-label="Gewichtsverlauf"><line x1="15" y1="96" x2="285" y2="96" stroke="#e5ebe5"/><polyline points="${pts}" fill="none" stroke="#367a5b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${vals.map((x,i)=>`<circle cx="${20+i*260/(vals.length-1)}" cy="${95-(x.kg-min)/span*70}" r="4" fill="#367a5b"/>`).join("")}</svg><p class="form-note">Von ${weightFmt(vals[0].kg)} kg auf ${weightFmt(vals.at(-1).kg)} kg</p>`;
 }
 function renderWater(){
   const list=waterToday().slice().reverse();
   $("waterHistory").innerHTML=list.length?list.map(x=>`<div class="history-item"><span>${new Date(x.time).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</span><strong>${x.ml} ml</strong><button data-delete-water="${x.id}">Löschen</button></div>`).join(""):"<p class='subtle small'>Heute noch nichts eingetragen.</p>";
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function renderStepsChart(){
+  const host=$("stepsChart");
+  const days=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-i);
+    const date=d.toISOString().slice(0,10);
+    days.push({date,count:stepsForDate(date)});
+  }
+  const max=Math.max(10000,...days.map(x=>x.count||0));
+  host.innerHTML=`<div class="steps-bars">${days.map(x=>{
+    const height=x.count===null?0:Math.max(3,x.count/max*100);
+    return `<div class="steps-bar-wrap"><strong>${x.count===null?"–":fmt(x.count)}</strong><div class="steps-bar-track"><div class="steps-bar" style="height:${height}%"></div></div><small>${new Date(x.date+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short"})}</small></div>`;
+  }).join("")}</div><p class="form-note">Zielmarke: 10.000 Schritte pro Tag. Nicht eingetragene Tage werden als fehlende Daten angezeigt.</p>`;
+}
 function renderActivities(){
+  renderStepsChart();
   const list=[...state.activities].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,20);
   $("activityHistory").innerHTML=list.length?list.map(x=>{
     const details=[];
@@ -259,8 +303,24 @@ $("difficultySelect").addEventListener("change",async e=>{state.difficulty=e.tar
 $("restDayButton").addEventListener("click",async()=>{state.restDays=state.restDays||[];if(!state.restDays.includes(today()))state.restDays.push(today());await save();toast("Ruhetag eingetragen.");});
 $("shopForm").addEventListener("submit",async e=>{e.preventDefault();const name=$("shopName").value.trim(),cost=Number($("shopCost").value);if(!name||!Number.isInteger(cost)||cost<1){toast("Bitte Belohnung und gültigen Punktwert eingeben.");return;}state.shopItems=state.shopItems||[];state.shopItems.push({id:crypto.randomUUID(),name,cost});e.target.reset();$("shopCost").value=300;await save();toast("Belohnung zum Shop hinzugefügt.");});
 
-$("weightForm").addEventListener("submit",async e=>{e.preventDefault();const kg=Number($("weightInput").value.replace(",","."));if(!Number.isFinite(kg)||kg<20||kg>350){toast("Bitte ein gültiges Gewicht eingeben.");return;}state.weights.push({id:crypto.randomUUID(),date:today(),kg});$("weightInput").value="";await save();toast("Gewicht gespeichert.");});
-$("goalsForm").addEventListener("submit",async e=>{e.preventDefault();const g=Number($("goalInput").value);if(!g||g<20||g>350){toast("Bitte ein gültiges Zielgewicht eingeben.");return;}state.goalWeight=g;state.milestones=$("milestonesInput").value.split(",").map(x=>Number(x.trim().replace(",","."))).filter(x=>x>=20&&x<=350);await save();toast("Ziele gespeichert.");});
+$("weightForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const kg=parseWeight($("weightInput").value);
+  if(!Number.isFinite(kg)||kg<20||kg>350){toast("Bitte ein gültiges Gewicht mit maximal zwei Nachkommastellen eingeben.");return;}
+  state.weights.push({id:crypto.randomUUID(),date:today(),kg:Number(kg.toFixed(2))});
+  $("weightInput").value="";await save();toast("Gewicht gespeichert: "+weightFmt(kg)+" kg");
+});
+$("goalsForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const g=parseWeight($("goalInput").value);
+  if(!Number.isFinite(g)||g<20||g>350){toast("Bitte ein gültiges Zielgewicht mit maximal zwei Nachkommastellen eingeben.");return;}
+  const raw=$("milestonesInput").value.trim();
+  const pieces=raw?raw.split(";").length>1?raw.split(";"):raw.split(","):[];
+  const milestones=pieces.map(parseWeight).filter(x=>Number.isFinite(x)&&x>=20&&x<=350).map(x=>Number(x.toFixed(2)));
+  if(raw && milestones.length!==pieces.length){toast("Bitte Zwischenziele mit Semikolon trennen und jeweils maximal zwei Nachkommastellen verwenden.");return;}
+  state.goalWeight=Number(g.toFixed(2));state.milestones=milestones;
+  await save();toast("Ziele gespeichert.");
+});
 $("waterGoalForm").addEventListener("submit",async e=>{e.preventDefault();const n=Number($("waterGoalInput").value);if(n<250||n>10000){toast("Bitte ein Ziel zwischen 250 und 10.000 ml wählen.");return;}state.waterGoal=n;await save();toast("Trinkziel gespeichert.");});
 function updateActivityFields(){
   const type=$("activityType").value;

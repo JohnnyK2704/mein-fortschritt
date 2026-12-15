@@ -53,3 +53,21 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .diary-entry-top button{border:0;background:#f6e8e5;color:#a34e43;border-radius:8px;padding:7px 9px;font-size:11px;flex-shrink:0}
 .diary-entry p{font-size:11px;color:var(--muted);margin:7px 0 0;line-height:1.45}
 .diary-note{margin-top:7px;padding:9px 10px;background:#f5f7f4;border-radius:9px;font-size:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Schrittvergleich, XP-Anzeige und kompakte Trink-Schnellbuttons */
+.step-delta{font-size:11px;font-weight:800;margin:5px 0 0}
+.step-delta.positive{color:#23834d}
+.step-delta.negative{color:#c4473e}
+.step-delta.neutral{color:var(--muted)}
+.xp-current{font-size:12px;font-weight:800;color:#80602b;margin:7px 0 0}
+.quick-water button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px}
+.quick-water button span{font-size:19px;line-height:1}
+.quick-water button small{font-size:10px;font-weight:800}
+.large-quick button span{display:block;font-size:21px;margin-bottom:3px}
+.large-quick button b{display:block;font-size:11px}
+.steps-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;height:150px;align-items:end;padding:8px 0 0}
+.steps-bar-wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:5px;min-width:0}
+.steps-bar-wrap strong{font-size:9px;color:var(--muted);white-space:nowrap}
+.steps-bar-track{height:105px;width:100%;max-width:27px;border-radius:7px;background:#edf1ed;display:flex;align-items:end;overflow:hidden}
+.steps-bar{width:100%;background:var(--orange);border-radius:6px 6px 2px 2px;min-height:0}
+.steps-bar-wrap small{font-size:9px;color:var(--muted)}
