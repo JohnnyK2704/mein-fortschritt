@@ -8,8 +8,9 @@ const $ = id => document.getElementById(id);
 const today = () => new Date().toISOString().slice(0,10);
 const fmt = n => new Intl.NumberFormat("de-DE").format(Math.round(n));
 const parseWeight = value => {
+  // Accept whole kilograms, one or two decimal places, with comma or point.
   const normalized = String(value ?? "").trim().replace(",", ".");
-  if (!/^\\d+(\\.\\d{1,2})?$/.test(normalized)) return NaN;
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return NaN;
   return Number(normalized);
 };
 const weightFmt = n => Number(n).toFixed(2).replace(".", ",");
