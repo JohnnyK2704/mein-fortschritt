@@ -56,9 +56,9 @@
         </div>
         <label class="date-entry-label" for="waterEntryDateDashboard">Eintrag für</label><input class="date-entry-input" id="waterEntryDateDashboard" data-water-date type="date">
         <div class="quick-water">
-          <button data-water="330"><span class="can-icon" aria-hidden="true"></span><small>330 ml</small></button>
-          <button data-water="500"><span class="can-icon" aria-hidden="true"></span><small>500 ml</small></button>
-          <button data-water="1500"><small>1,5 l</small></button>
+          <button type="button" data-water="330"><span class="can-icon" aria-hidden="true"></span><small>330 ml</small></button>
+          <button type="button" data-water="500"><span class="can-icon" aria-hidden="true"></span><small>500 ml</small></button>
+          <button type="button" data-water="1500"><small>1,5 l</small></button>
         </div>
         <button class="text-button" data-tab="water">Trinkverlauf →</button>
       </article>
@@ -132,9 +132,9 @@
         <p class="subtle centered">Tagesziel: <span id="waterGoalLarge">2.500</span> ml</p>
         <label class="date-entry-label" for="waterEntryDate">Einträge für</label><input class="date-entry-input" id="waterEntryDate" data-water-date type="date">
         <div class="quick-water large-quick">
-          <button data-water="330"><span class="can-icon" aria-hidden="true"></span><b>330 ml</b></button>
-          <button data-water="500"><span class="can-icon" aria-hidden="true"></span><b>500 ml</b></button>
-          <button data-water="1500"><b>1,5 l</b></button>
+          <button type="button" data-water="330"><span class="can-icon" aria-hidden="true"></span><b>330 ml</b></button>
+          <button type="button" data-water="500"><span class="can-icon" aria-hidden="true"></span><b>500 ml</b></button>
+          <button type="button" data-water="1500"><b>1,5 l</b></button>
         </div>
       </div>
       <div class="form-card"><h3>Tagesziel einstellen</h3><form id="waterGoalForm" class="input-row"><input id="waterGoalInput" type="number" min="250" max="10000" step="50"><button class="primary-button">Speichern</button></form></div>
@@ -188,7 +188,7 @@
 
     <section class="view hidden" id="rewardsView">
       <div class="view-header"><p class="eyebrow">DEINE MOTIVATION</p><h2>Belohnungsshop</h2><p class="subtle">Sammle Punkte, such dir deine Belohnungen aus und behalte dein Level.</p></div>
-      <div class="form-card shop-wallet"><p class="eyebrow">DEIN GUTHABEN</p><div class="metric"><strong id="rewardBalance">0</strong><span>Belohnungspunkte</span></div><p class="form-note">Belohnungspunkte sind getrennt von deinen Level-XP. Beim Einlösen sinkt dein Level niemals.</p></div>
+      <div class="form-card shop-wallet"><p class="eyebrow">DEIN GUTHABEN</p><div class="metric"><strong id="rewardBalance">0</strong><span>Belohnungspunkte</span></div><p class="form-note">Belohnungspunkte sind getrennt von deinen Level-XP. Beim Einlösen sinkt dein Level niemals. Nachgetragene Einträge zählen rückwirkend für ihr eingetragenes Datum – inklusive XP, Punkten und freischaltbaren Auszeichnungen.</p></div>
       <div class="form-card"><h3>30-Tage-Challenge</h3><div class="reward-progress"><div class="reward-ring" id="thirtyRing"><strong id="thirtyPercent">0%</strong></div><div><strong id="thirtyCount">0 von 30 aktiven Tagen</strong><p class="subtle small" id="thirtyText">Starte deine Serie heute.</p></div></div><div id="thirtyReward"></div></div>
       <div class="form-card"><h3>Zwischenziele</h3><div id="milestoneRewards"></div></div>
       <div class="form-card"><h3>Deine freigeschalteten Belohnungen</h3><div id="unlockedRewards" class="history-list"></div></div>

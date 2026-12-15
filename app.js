@@ -28,9 +28,13 @@ function previousDate(date=today()){
 }
 function stepsForDate(date){return state.steps.find(x=>x.date===date)?.count ?? null;}
 function selectedWaterDate(){
-  const active=document.querySelector('[data-water-date]:not(.hidden)');
-  const value=active?.value || $("waterEntryDate")?.value || $("waterEntryDateDashboard")?.value;
-  return value || today();
+  const waterView=$("waterView");
+  const inWaterView=waterView && !waterView.classList.contains("hidden");
+  const input=inWaterView ? $("waterEntryDate") : $("waterEntryDateDashboard");
+  return (input && input.value) || today();
+}
+function waterAmountForDate(date){
+  return state.water.filter(x=>x.date===date).reduce((sum,x)=>sum+(Number(x.ml)||0),0);
 }
 function initializeEntryDates(){
   ["weightDate","stepsDate","activityDate","waterEntryDate","waterEntryDateDashboard"].forEach(id=>{
@@ -38,8 +42,8 @@ function initializeEntryDates(){
   });
   const a=$("waterEntryDate"),b=$("waterEntryDateDashboard");
   if(a&&b){
-    a.addEventListener("change",()=>{b.value=a.value;renderWater();});
-    b.addEventListener("change",()=>{a.value=b.value;renderWater();});
+    a.addEventListener("change",()=>{b.value=a.value;render();});
+    b.addEventListener("change",()=>{a.value=b.value;render();});
   }
 }
 
@@ -80,8 +84,10 @@ function streakCount(){
   let n=0;while(ds.has(d.toISOString().slice(0,10))){n++;d.setDate(d.getDate()-1);}return n;
 }
 function getGameStats(){
+  // All rewards are calculated from the entry's recorded date, not the date it was entered.
+  // Therefore, backfilled entries earn the same XP and points as entries made on that day.
   const wd=new Set(state.weights.map(x=>x.date)), water=new Map(), ad=new Set(state.activities.map(x=>x.date)), sd=new Set(state.steps.filter(x=>x.count>=10000).map(x=>x.date));
-  state.water.forEach(x=>water.set(x.date,(water.get(x.date)||0)+x.ml));
+  state.water.forEach(x=>water.set(x.date,(water.get(x.date)||0)+(Number(x.ml)||0)));
   let earned=wd.size*5+[...water.values()].filter(x=>x>=state.waterGoal).length*10+ad.size*15+sd.size*10;
   const dates=activeDateSet(), sorted=[...dates].sort();
   const rules={easy:{grace:3,loss:10},medium:{grace:1,loss:25},hard:{grace:0,loss:40}},rule=rules[state.difficulty||"medium"];
@@ -207,7 +213,7 @@ function renderReports(){
   document.querySelectorAll("[data-period]").forEach(b=>b.classList.toggle("active",b.dataset.period===(state.reportPeriod||"week")));
 }
 function render(){
-  const wt=latestWeight(), amount=waterToday().reduce((s,x)=>s+x.ml,0), wp=pct(amount,state.waterGoal), acts=activitiesToday(), steps=stepsToday();
+  const wt=latestWeight(), amount=waterAmountForDate($("waterEntryDateDashboard")?.value||today()), wp=pct(amount,state.waterGoal), acts=activitiesToday(), steps=stepsToday();
   $("todayLabel").textContent=new Date().toLocaleDateString("de-DE",{weekday:"long"}).toUpperCase();
   $("datePill").textContent=new Date().toLocaleDateString("de-DE",{day:"2-digit",month:"short"});
   $("currentWeight").textContent=wt?weightFmt(wt.kg):"–";
@@ -253,8 +259,15 @@ function renderWeight(){
   chart.className="";chart.innerHTML=`<svg viewBox="0 0 300 115" role="img" aria-label="Gewichtsverlauf"><line x1="15" y1="96" x2="285" y2="96" stroke="#e5ebe5"/><polyline points="${pts}" fill="none" stroke="#367a5b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${vals.map((x,i)=>`<circle cx="${20+i*260/(vals.length-1)}" cy="${95-(x.kg-min)/span*70}" r="4" fill="#367a5b"/>`).join("")}</svg><p class="form-note">Von ${weightFmt(vals[0].kg)} kg auf ${weightFmt(vals.at(-1).kg)} kg</p>`;
 }
 function renderWater(){
-  const list=waterToday().slice().reverse();
-  $("waterHistory").innerHTML=list.length?list.map(x=>`<div class="history-item"><span>${new Date(x.time).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</span><strong>${x.ml} ml</strong><button data-delete-water="${x.id}">Löschen</button></div>`).join(""):"<p class='subtle small'>Für diesen Tag noch nichts eingetragen.</p>";
+  const date=selectedWaterDate();
+  const list=state.water.filter(x=>x.date===date).slice().sort((a,b)=>(b.time||"").localeCompare(a.time||""));
+  const amount=waterAmountForDate(date), progress=pct(amount,state.waterGoal);
+  $("waterHistory").innerHTML=list.length?list.map(x=>`<div class="history-item"><span>${new Date(x.time).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</span><strong>${x.ml} ml</strong><button type="button" data-delete-water="${x.id}">Löschen</button></div>`).join(""):"<p class='subtle small'>Für ${dateFmt(date)} noch nichts eingetragen.</p>";
+  // The detailed drinking view reflects the selected date; the dashboard ring remains today's summary.
+  $("waterAmountLarge").textContent=fmt(amount);
+  $("waterPercentLarge").textContent=Math.round(progress)+"%";
+  $("waterGoalLarge").textContent=fmt(state.waterGoal);
+  setRing("waterRingLarge",progress);
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function renderStepsChart(){
